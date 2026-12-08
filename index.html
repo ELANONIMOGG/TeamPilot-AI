@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f4">
+    <meta name="description" content="TeamPilot convierte objetivos de equipo en planes de trabajo revisables y tareas concretas.">
+    <title>TeamPilot AI — del objetivo a la acción</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <section class="auth-screen hidden" id="auth-screen" aria-labelledby="auth-title">
+      <form class="auth-card" id="auth-form">
+        <a class="brand auth-brand" href="#/dashboard">
+          <span class="brand-mark" aria-hidden="true">t</span>
+          <span>team<span class="brand-light">pilot</span><small>AI WORKSPACE</small></span>
+        </a>
+        <p class="section-eyebrow">TEAM WORK, MADE CLEAR</p>
+        <h1 id="auth-title">Bienvenido a TeamPilot</h1>
+        <p class="auth-intro" id="auth-description">Inicia sesión para abrir tu espacio de trabajo.</p>
+        <div class="notice auth-notice hidden" id="auth-notice" role="status"></div>
+        <div class="auth-fields" id="auth-fields">
+          <div class="hidden" id="auth-name-field">
+            <label for="auth-name">Nombre</label>
+            <input id="auth-name" name="name" autocomplete="name" maxlength="80" placeholder="Miguel Zamudio">
+          </div>
+          <div>
+            <label for="auth-email">Correo electrónico</label>
+            <input id="auth-email" name="email" type="email" autocomplete="email" required placeholder="tu@equipo.com">
+          </div>
+          <div id="auth-password-field">
+            <label for="auth-password">Contraseña</label>
+            <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="Mínimo 8 caracteres">
+          </div>
+          <div class="hidden" id="auth-code-field">
+            <label for="auth-code">Código de confirmación</label>
+            <input id="auth-code" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Código enviado por correo">
+          </div>
+        </div>
+        <p class="form-error hidden" id="auth-error" role="alert"></p>
+        <button class="button button-primary auth-submit" id="auth-submit" type="submit">Iniciar sesión</button>
+        <button class="button button-primary auth-submit hidden" id="demo-login-button" type="button">Entrar como Miguel</button>
+        <button class="auth-switch" id="auth-mode-toggle" type="button">Crear una cuenta nueva</button>
+      </form>
+    </section>
+
+    <div class="app-shell hidden" id="app-shell">
+      <aside class="sidebar" aria-label="Navegación principal">
+        <a class="brand" href="#/dashboard" data-route="dashboard" aria-label="TeamPilot, inicio">
+          <span class="brand-mark" aria-hidden="true">t</span>
+          <span>team<span class="brand-light">pilot</span><small>AI WORKSPACE</small></span>
+        </a>
+
+        <div class="workspace-label">WORKSPACE</div>
+        <button class="workspace-picker" id="workspace-picker" type="button">
+          <span class="workspace-avatar" id="workspace-avatar">M</span>
+          <span class="workspace-copy"><strong id="workspace-picker-name">Equipo de Miguel</strong><small id="workspace-picker-plan">Team workspace</small></span>
+          <span class="picker-chevron" aria-hidden="true">⌄</span>
+        </button>
+
+        <nav class="side-nav" aria-label="Apartados">
+          <a class="nav-link active" href="#/dashboard" data-route="dashboard"><span class="nav-icon" aria-hidden="true">⌂</span>Inicio</a>
+          <a class="nav-link" href="#/projects" data-route="projects"><span class="nav-icon" aria-hidden="true">▤</span>Proyectos<span class="nav-count" id="nav-project-count">0</span></a>
+          <a class="nav-link" href="#/tasks" data-route="tasks"><span class="nav-icon" aria-hidden="true">☷</span>Tareas<span class="nav-count" id="nav-task-count">0</span></a>
+          <a class="nav-link" href="#/agents" data-route="agents"><span class="nav-icon" aria-hidden="true">✳</span>Agentes</a>
+          <a class="nav-link" href="#/documents" data-route="documents"><span class="nav-icon" aria-hidden="true">▧</span>Documentos</a>
+          <a class="nav-link" href="#/activity" data-route="activity"><span class="nav-icon" aria-hidden="true">◷</span>Actividad</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="help-card">
+            <span class="help-spark" aria-hidden="true">✳</span>
+            <strong>Tu copiloto de equipo</strong>
+            <p>Un objetivo claro es el primer paso para avanzar.</p>
+            <button class="text-action" data-action="new-plan" type="button">Crear un plan <span aria-hidden="true">↗</span></button>
+          </div>
+          <button class="profile profile-button" id="profile-button" type="button" aria-expanded="false">
+            <span class="profile-avatar" data-user-initial>M</span>
+            <span class="profile-copy"><strong data-user-name>Miguel Zamudio</strong><small>Project lead</small></span>
+            <span class="profile-more" aria-hidden="true">···</span>
+          </button>
+          <div class="profile-menu hidden" id="profile-menu">
+            <button type="button" data-route="workspace">Workspace settings</button>
+            <button type="button" data-action="logout">Cerrar sesión</button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumbs">TeamPilot <span>/</span> <span id="route-breadcrumb">Inicio</span></div>
+          <div class="topbar-right">
+            <button class="local-badge" id="topbar-workspace" type="button"><span aria-hidden="true">●</span><span id="workspace-name-badge">Equipo de Miguel</span></button>
+            <span class="topbar-date" id="today-label"></span>
+            <button class="topbar-avatar" type="button" data-route="workspace" aria-label="Abrir perfil de Miguel Zamudio" data-user-initial>M</button>
+          </div>
+        </header>
+
+        <div class="notice hidden" id="app-notice" role="status" aria-live="polite"></div>
+        <div class="notice pending-proposal-banner hidden" id="pending-proposal-banner" role="status">
+          <span>Hay una propuesta pendiente de revisión.</span>
+          <button class="text-action" type="button" data-action="resume-proposal">Revisar propuesta →</button>
+        </div>
+
+        <section class="route-view" id="view-dashboard" data-view="dashboard">
+          <div class="welcome-row">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-dot"></span> AI-POWERED TEAM WORKSPACE</p>
+              <h1>Las ideas avanzan<br><span>cuando el equipo también.</span></h1>
+              <p class="welcome-copy">Un espacio de trabajo para convertir objetivos en próximos pasos claros.</p>
+            </div>
+            <button class="button button-primary" data-action="new-plan" type="button"><span aria-hidden="true">＋</span> Crear un plan</button>
+          </div>
+
+          <section class="stats-grid" aria-label="Resumen del proyecto">
+            <article class="stat-card"><div class="stat-top"><span class="stat-label">PROYECTOS</span><span class="stat-icon mint">▤</span></div><div class="stat-value" id="stat-projects">0</div><div class="stat-foot" id="stat-project-caption">Empieza con un objetivo</div></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-label">TAREAS ABIERTAS</span><span class="stat-icon lilac">☷</span></div><div class="stat-value" id="stat-tasks">0</div><div class="stat-foot" id="stat-task-caption">Sin tareas pendientes</div></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-label">AGENTES ACTIVOS</span><span class="stat-icon peach">✳</span></div><div class="stat-value">04</div><div class="stat-foot">Manager · Planning · Task · Docs</div></article>
+            <article class="stat-card stat-card-progress"><div class="stat-top"><span class="stat-label">AVANCE GENERAL</span><span class="stat-value-small" id="progress-percent">0%</span></div><div class="progress-track"><span class="progress-fill" id="progress-fill"></span></div><div class="stat-foot" id="progress-caption">Tu equipo puede con esto.</div></article>
+          </section>
+
+          <section class="project-banner" aria-labelledby="project-title">
+            <div class="project-banner-content">
+              <div class="project-kicker"><span class="live-dot"></span><span id="project-status">SIN PROYECTO ACTIVO</span><span class="banner-divider">·</span><span id="project-deadline">CREA TU PRIMER PLAN</span></div>
+              <h2 id="project-title">Tu próximo gran objetivo</h2>
+              <p id="project-objective">Describe lo que tu equipo quiere lograr y los agentes lo convertirán en un plan revisable.</p>
+              <div class="project-meta"><span class="lead-avatar" data-user-initial>M</span><span data-user-name>Miguel Zamudio</span><span class="meta-separator"></span><span class="calendar-icon">▦</span><span id="project-due">Define una fecha objetivo al crear tu plan</span></div>
+            </div>
+            <div class="banner-art" aria-hidden="true"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-sun"></div><div class="art-mountain mountain-back"></div><div class="art-mountain mountain-front"></div><div class="art-star star-one">✳</div><div class="art-star star-two">✦</div><div class="art-spark">·</div><div class="banner-label"><span>TEAM GOAL</span><strong>Make it happen.</strong></div></div>
+          </section>
+
+          <div class="content-grid">
+            <section class="panel-card task-panel">
+              <div class="panel-heading"><div><p class="section-eyebrow">EXECUTION PLAN</p><h2>Próximos pasos</h2><p class="panel-subtitle">Un buen plan se construye tarea por tarea.</p></div><button class="button button-secondary button-compact" data-action="add-task" type="button">＋ Nueva tarea</button></div>
+              <div class="task-filters" role="group" aria-label="Filtrar tareas del panel"><button class="filter-chip selected" data-filter="all" type="button">Todas <span data-count="all">0</span></button><button class="filter-chip" data-filter="todo" type="button">Por hacer <span data-count="todo">0</span></button><button class="filter-chip" data-filter="done" type="button">Completadas <span data-count="done">0</span></button></div>
+              <div class="task-list" id="dashboard-task-list" aria-live="polite"></div>
+              <div class="empty-state hidden" id="dashboard-empty-tasks"><span class="empty-icon">✳</span><strong>Aquí empieza el progreso.</strong><p>Crea un plan con agentes y aquí verás las tareas de tu equipo.</p><button class="text-action" data-action="new-plan" type="button">Generar mi primer plan →</button></div>
+              <div class="task-list-footer"><span>Los cambios se sincronizan con el servicio de tareas.</span><button class="text-action" data-route="tasks" type="button">Ver tareas →</button></div>
+            </section>
+            <div class="right-column">
+              <section class="panel-card agents-panel"><div class="panel-heading compact-heading"><div><p class="section-eyebrow">YOUR AI TEAM</p><h2>Agentes</h2></div><button class="text-action" data-route="agents" type="button">Ver equipo →</button></div><div class="agent-list" id="dashboard-agent-list"></div><div class="agent-note"><span class="note-spark">✳</span><p>Los agentes preparan propuestas. Tú decides qué pasa a ejecución.</p></div></section>
+              <section class="panel-card activity-panel"><div class="panel-heading compact-heading"><div><p class="section-eyebrow">THE PAPER TRAIL</p><h2>Actividad reciente</h2></div><span class="activity-pulse" aria-label="Registro activo"></span></div><div class="activity-list" id="dashboard-activity-list"></div><div class="activity-footer"><span class="activity-lock">⌑</span> Tu equipo mantiene el control.</div></section>
+            </div>
+          </div>
+        </section>
+
+        <section class="route-view hidden" id="view-projects" data-view="projects">
+          <div class="page-heading"><div><p class="section-eyebrow">PROJECT MANAGEMENT</p><h1>Proyectos</h1><p class="welcome-copy">Organiza objetivos y revisa cómo avanzan.</p></div><button class="button button-primary" data-action="new-plan" type="button">＋ Crear proyecto</button></div>
+          <div class="project-list-grid" id="projects-list"></div>
+        </section>
+
+        <section class="route-view hidden" id="view-tasks" data-view="tasks">
+          <div class="page-heading"><div><p class="section-eyebrow">TEAM EXECUTION</p><h1>Tareas</h1><p class="welcome-copy">Prioriza el trabajo y mantén el avance visible.</p></div><button class="button button-primary" data-action="add-task" type="button">＋ Nueva tarea</button></div>
+          <div class="panel-card full-task-panel"><div class="task-filters" role="group" aria-label="Filtrar tareas"><button class="filter-chip selected" data-filter="all" type="button">Todas <span data-count="all">0</span></button><button class="filter-chip" data-filter="todo" type="button">Por hacer <span data-count="todo">0</span></button><button class="filter-chip" data-filter="done" type="button">Completadas <span data-count="done">0</span></button></div><div class="task-list" id="full-task-list"></div><div class="empty-state hidden" id="full-empty-tasks"><span class="empty-icon">☷</span><strong>No hay tareas para mostrar.</strong><p>Elige otro proyecto o crea una tarea nueva.</p><button class="text-action" data-action="add-task" type="button">Agregar tarea →</button></div></div>
+        </section>
+
+        <section class="route-view hidden" id="view-agents" data-view="agents">
+          <div class="page-heading"><div><p class="section-eyebrow">AGENT ORCHESTRATION</p><h1>Agentes</h1><p class="welcome-copy">Especialistas que preparan trabajo; tu equipo conserva la decisión final.</p></div><button class="button button-primary" data-action="new-plan" type="button">✳ Iniciar una planificación</button></div>
+          <div class="agent-cards-grid">
+            <article class="panel-card agent-detail-card"><span class="agent-avatar manager">M</span><p class="section-eyebrow">SCOPE &amp; PRIORITIES</p><h2>Manager Agent</h2><p>Resume el objetivo, el público y los criterios de éxito antes de proponer trabajo.</p></article>
+            <article class="panel-card agent-detail-card"><span class="agent-avatar planning">P</span><p class="section-eyebrow">PHASES &amp; TIMELINE</p><h2>Planning Agent</h2><p>Ordena fases, dependencias y fechas para que el equipo pueda empezar.</p></article>
+            <article class="panel-card agent-detail-card"><span class="agent-avatar task-agent">T</span><p class="section-eyebrow">TASKS &amp; OWNERS</p><h2>Task Agent</h2><p>Convierte el plan aprobado en tareas editables con responsables sugeridos.</p></article>
+            <article class="panel-card agent-detail-card"><span class="agent-avatar docs-agent">D</span><p class="section-eyebrow">PROJECT DOCUMENTATION</p><h2>Documentation Agent</h2><p>Prepara un brief Markdown a partir del proyecto y sus tareas vigentes.</p></article>
+          </div>
+          <section class="panel-card agent-activity-card"><div class="panel-heading"><div><p class="section-eyebrow">AUDIT TRAIL</p><h2>Últimas ejecuciones</h2></div><button class="text-action" data-route="activity" type="button">Ver actividad →</button></div><div class="activity-list" id="agent-activity-list"></div></section>
+        </section>
+
+        <section class="route-view hidden" id="view-documents" data-view="documents">
+          <div class="page-heading"><div><p class="section-eyebrow">KNOWLEDGE CENTER</p><h1>Documentos</h1><p class="welcome-copy">Genera un brief descargable desde el proyecto activo y sus tareas.</p></div><button class="button button-primary" data-action="generate-brief" type="button">▤ Generar brief</button></div>
+          <section class="panel-card documents-panel"><div class="document-callout"><span class="dialog-icon document-icon">▤</span><div><strong>Brief del proyecto</strong><p>Incluye objetivo, fecha, tareas y una nota de aprobación humana.</p></div><button class="button button-secondary button-compact" data-action="generate-brief" type="button">Preparar documento</button></div><div class="document-history" id="documents-list"></div></section>
+        </section>
+
+        <section class="route-view hidden" id="view-activity" data-view="activity">
+          <div class="page-heading"><div><p class="section-eyebrow">WORKSPACE AUDIT TRAIL</p><h1>Actividad</h1><p class="welcome-copy">Cambios y propuestas recientes del equipo.</p></div><span class="activity-live-label"><span class="live-dot"></span> Registro activo</span></div>
+          <section class="panel-card activity-full-panel"><div class="activity-list" id="full-activity-list"></div></section>
+        </section>
+
+        <section class="route-view hidden" id="view-workspace" data-view="workspace">
+          <div class="page-heading"><div><p class="section-eyebrow">TEAM SETTINGS</p><h1>Workspace</h1><p class="welcome-copy">Actualiza el nombre del espacio y revisa la cuenta activa.</p></div></div>
+          <div class="workspace-settings-grid">
+            <section class="panel-card settings-card"><p class="section-eyebrow">WORKSPACE PROFILE</p><h2>Detalles del espacio</h2><form id="workspace-form"><label for="workspace-name-input">Nombre del workspace</label><input id="workspace-name-input" name="name" maxlength="80" required><p class="form-error hidden" id="workspace-error" role="alert"></p><button class="button button-primary" type="submit">Guardar cambios</button></form></section>
+            <section class="panel-card settings-card"><p class="section-eyebrow">SIGNED-IN MEMBER</p><h2>Mi perfil</h2><div class="member-profile"><span class="profile-avatar large-avatar" data-user-initial>M</span><div><strong data-user-name>Miguel Zamudio</strong><p data-user-email></p></div></div><p class="settings-help">La autenticación y el acceso a la API se gestionan con Amazon Cognito.</p><button class="button button-secondary" data-action="logout" type="button">Cerrar sesión</button></section>
+          </div>
+        </section>
+
+        <footer class="page-footer"><span class="footer-brand"><span class="footer-mark">t</span> team pilot</span><span>Built for teams that make things happen.</span><span class="footer-category">#workplace-efficiency</span></footer>
+      </main>
+    </div>
+
+    <dialog class="app-dialog" id="plan-dialog" aria-labelledby="plan-dialog-title">
+      <form class="dialog-content" id="plan-form">
+        <button class="dialog-close" type="button" data-close="plan-dialog" aria-label="Cerrar">×</button>
+        <div class="dialog-icon">✳</div><p class="section-eyebrow">FROM IDEA TO EXECUTION</p>
+        <h2 id="plan-dialog-title">¿Qué quiere lograr tu equipo?</h2>
+        <p class="dialog-description">Describe el resultado, el plazo y a quién va dirigido. Los agentes prepararán un plan para que lo revises.</p>
+        <label for="goal-input">Objetivo del equipo</label>
+        <textarea id="goal-input" name="goal" maxlength="400" required placeholder="Ej. Organizar un evento tecnológico para 100 estudiantes en tres semanas. Necesitamos agenda, registro, difusión y voluntarios."></textarea>
+        <div class="prompt-suggestion">✦ Consejo: incluye quién, qué y para cuándo.</div>
+        <p class="form-error hidden" id="plan-error" role="alert"></p>
+        <div class="dialog-actions"><button class="button button-secondary" type="button" data-close="plan-dialog">Ahora no</button><button class="button button-primary" id="generate-plan-button" type="submit">✳ Generar plan con agentes</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="app-dialog" id="proposal-dialog" aria-labelledby="proposal-title">
+      <div class="dialog-content proposal-content">
+        <button class="dialog-close" type="button" data-close="proposal-dialog" aria-label="Cerrar">×</button>
+        <div class="proposal-heading"><span class="dialog-icon">✳</span><div><p class="section-eyebrow">HUMAN REVIEW REQUIRED</p><h2 id="proposal-title">Tu equipo de agentes tiene una propuesta</h2></div></div>
+        <p class="dialog-description" id="proposal-objective"></p>
+        <div class="agent-run-list" id="agent-run-list"></div>
+        <div class="proposal-task-heading"><strong>Plan de trabajo</strong><span id="proposal-task-count"></span></div>
+        <div class="proposal-tasks" id="proposal-tasks"></div>
+        <div class="approval-note">◉ Nada se ejecuta hasta que apruebes el plan.</div>
+        <p class="form-error hidden" id="proposal-error" role="alert"></p>
+        <div class="dialog-actions"><button class="button button-secondary" id="discard-proposal" type="button">Descartar</button><button class="button button-primary" id="approve-proposal" type="button">Aprobar plan →</button></div>
+      </div>
+    </dialog>
+
+    <dialog class="app-dialog" id="task-dialog" aria-labelledby="task-dialog-title">
+      <form class="dialog-content" id="task-form">
+        <button class="dialog-close" type="button" data-close="task-dialog" aria-label="Cerrar">×</button>
+        <div class="dialog-icon task-dialog-icon">＋</div><p class="section-eyebrow">TEAM TODO</p>
+        <h2 id="task-dialog-title">Agregar una tarea</h2>
+        <p class="dialog-description">Añade un próximo paso al proyecto activo.</p>
+        <label for="task-input">Nombre de la tarea</label><input id="task-input" name="task" maxlength="120" required placeholder="Ej. Confirmar el espacio del evento">
+        <label for="task-owner">Responsable sugerido</label><select id="task-owner" name="owner"><option>Miguel Zamudio</option><option>Manager Agent</option><option>Planning Agent</option><option>Task Agent</option></select>
+        <p class="form-error hidden" id="task-error" role="alert"></p>
+        <div class="dialog-actions"><button class="button button-secondary" type="button" data-close="task-dialog">Cancelar</button><button class="button button-primary" type="submit">Guardar tarea</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="app-dialog document-dialog" id="document-dialog" aria-labelledby="document-title">
+      <div class="dialog-content"><button class="dialog-close" type="button" data-close="document-dialog" aria-label="Cerrar">×</button><div class="dialog-icon document-icon">▤</div><p class="section-eyebrow">GENERATED PROJECT BRIEF</p><h2 id="document-title">Resumen de proyecto</h2><p class="dialog-description" id="document-content"></p><div class="dialog-actions"><button class="button button-secondary" type="button" data-close="document-dialog">Cerrar</button><button class="button button-primary" id="download-brief" type="button">Descargar brief ↓</button></div></div>
+    </dialog>
+
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

@@ -1,0 +1,298 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: TeamPilot API with Cognito-authenticated domain microservices.
+
+Parameters:
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Default: http://localhost:5173
+    Description: Browser origins allowed to call the API, including the Amplify URL.
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Timeout: 15
+    MemorySize: 256
+    Environment:
+      Variables:
+        AWS_NODEJS_CONNECTION_REUSE_ENABLED: "1"
+  HttpApi:
+    CorsConfiguration:
+      AllowOrigins: !Ref AllowedOrigins
+      AllowHeaders:
+        - authorization
+        - content-type
+      AllowMethods:
+        - GET
+        - POST
+        - PUT
+        - PATCH
+        - DELETE
+        - OPTIONS
+
+Resources:
+  TeamPilotUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "${AWS::StackName}-users"
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          RequireUppercase: true
+      Schema:
+        - Name: name
+          AttributeDataType: String
+          Mutable: true
+          Required: true
+
+  TeamPilotUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: team-pilot-spa
+      UserPoolId: !Ref TeamPilotUserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+
+  TeamPilotApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: "$default"
+      Auth:
+        DefaultAuthorizer: CognitoJwtAuthorizer
+        Authorizers:
+          CognitoJwtAuthorizer:
+            IdentitySource: "$request.header.Authorization"
+            JwtConfiguration:
+              issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${TeamPilotUserPool}"
+              audience:
+                - !Ref TeamPilotUserPoolClient
+
+  WorkspaceService:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: src/functions/workspace/index.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref WorkspacesTable
+      Environment:
+        Variables:
+          WORKSPACES_TABLE: !Ref WorkspacesTable
+      Events:
+        ReadWorkspace:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TeamPilotApi
+            Path: /workspace
+            Method: GET
+        UpdateWorkspace:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TeamPilotApi
+            Path: /workspace
+            Method: PUT
+
+  ProjectsService:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: src/functions/projects/index.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ProjectsTable
+      Environment:
+        Variables:
+          PROJECTS_TABLE: !Ref ProjectsTable
+      Events:
+        ListProjects:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TeamPilotApi
+            Path: /projects
+            Method: GET
+        CreateProject:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TeamPilotApi
+            Path: /projects
+            Method: POST
+        UpdateProject:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TeamPilotApi
+            Path: /projects/{projectId}
+            Method: PATCH
+
+  TasksService:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: src/functions/tasks/index.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TasksTable
+      Environment:
+        Variables:
+          TASKS_TABLE: !Ref TasksTable
+      Events:
+        ListTasks:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TeamPilotApi
+            Path: /projects/{projectId}/tasks
+            Method: GET
+        CreateTask:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TeamPilotApi
+            Path: /projects/{projectId}/tasks
+            Method: POST
+        BatchCreateTasks:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TeamPilotApi
+            Path: /projects/{projectId}/tasks/batch
+            Method: POST
+        UpdateTask:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TeamPilotApi
+            Path: /projects/{projectId}/tasks/{taskId}
+            Method: PATCH
+        DeleteTask:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TeamPilotApi
+            Path: /projects/{projectId}/tasks/{taskId}
+            Method: DELETE
+
+  AgentsService:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: src/functions/agents/index.handler
+      Events:
+        ProposePlan:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TeamPilotApi
+            Path: /agents/plan
+            Method: POST
+
+  ActivityService:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: src/functions/activity/index.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ActivityTable
+      Environment:
+        Variables:
+          ACTIVITY_TABLE: !Ref ActivityTable
+      Events:
+        ListActivity:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TeamPilotApi
+            Path: /projects/{projectId}/activity
+            Method: GET
+        RecordActivity:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TeamPilotApi
+            Path: /projects/{projectId}/activity
+            Method: POST
+
+  DocumentsService:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: src/functions/documents/index.handler
+      Events:
+        GenerateBrief:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TeamPilotApi
+            Path: /projects/{projectId}/brief
+            Method: POST
+
+  WorkspacesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+
+  ProjectsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: projectId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+        - AttributeName: projectId
+          KeyType: RANGE
+
+  TasksTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userProjectId
+          AttributeType: S
+        - AttributeName: taskId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userProjectId
+          KeyType: HASH
+        - AttributeName: taskId
+          KeyType: RANGE
+
+  ActivityTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userProjectId
+          AttributeType: S
+        - AttributeName: createdAtId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userProjectId
+          KeyType: HASH
+        - AttributeName: createdAtId
+          KeyType: RANGE
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway HTTP API base URL
+    Value: !Sub "https://${TeamPilotApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
+  CognitoUserPoolId:
+    Description: Cognito user pool id
+    Value: !Ref TeamPilotUserPool
+  CognitoAppClientId:
+    Description: Cognito public app client id
+    Value: !Ref TeamPilotUserPoolClient
+  AwsRegion:
+    Description: Deployment region
+    Value: !Ref AWS::Region
