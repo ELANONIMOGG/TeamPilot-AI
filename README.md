@@ -4,7 +4,14 @@
 
 ## Entregables
 
-- **Repositorio:** pendiente de publicar en GitHub/GitLab; añade aquí el enlace cuando esté creado.
+- **Repositorio:** el proyecto ya es un repositorio Git local en la rama `main`. Para publicarlo en GitHub:
+  1. Inicia sesión y crea un repositorio vacío llamado `TeamPilot-AI` con visibilidad **Public**. No marques las opciones para crear README, `.gitignore` ni licencia.
+  2. Desde PowerShell, en la carpeta `C:\Users\zamud\Desktop\Proyectos\hackaton`, ejecuta:
+     ```powershell
+     git remote add origin https://github.com/ELANONIMOGG/TeamPilot-AI.git
+     git push -u origin main
+     ```
+  3. El enlace será `https://github.com/ELANONIMOGG/TeamPilot-AI` una vez que el push termine.
 - **Demo en vivo:** pendiente de desplegar en AWS Amplify. La demo local está en los pasos de abajo y no es una URL pública para evaluación.
 - **Notebook:** abre [TeamPilot_AI_Demo.ipynb](./TeamPilot_AI_Demo.ipynb) con Jupyter o impórtalo en SageMaker Studio para ejecutar el flujo de planificación y revisión humana.
 
