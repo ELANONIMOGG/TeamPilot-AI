@@ -4,18 +4,13 @@
 
 ## Entregables
 
-- **Repositorio:** el proyecto está en la rama local `main`, pero todavía no tiene un remoto de GitHub configurado. Para publicarlo:
-  1. Inicia sesión y crea un repositorio vacío llamado `TeamPilot-AI` con visibilidad **Public**. No marques las opciones para crear README, `.gitignore` ni licencia.
-  2. Desde PowerShell, en la carpeta `C:\Users\zamud\Desktop\Proyectos\hackaton`, ejecuta:
-     ```powershell
-     git remote add origin https://github.com/ELANONIMOGG/TeamPilot-AI.git
-     git push -u origin main
-     ```
-  3. El enlace será `https://github.com/ELANONIMOGG/TeamPilot-AI` una vez que el repositorio y el push existan.
-- **Demo en vivo:** [TeamPilot AI en AWS Amplify](https://main.dx8ku7n0loc5n.amplifyapp.com/). El job de publicación de Amplify terminó correctamente; la URL pública se comprobó y muestra la aplicación.
+- **Repositorio:** [ELANONIMOGG/TeamPilot-AI](https://github.com/ELANONIMOGG/TeamPilot-AI).
+- **Demo en vivo:** [TeamPilot AI en AWS Amplify](https://main.d38sr77f86vln4.amplifyapp.com/). Esta app está conectada al repositorio y despliega automáticamente los cambios de `main`.
 - **Notebook:** abre [TeamPilot_AI_Demo.ipynb](./TeamPilot_AI_Demo.ipynb) con Jupyter o impórtalo en SageMaker Studio para ejecutar el flujo de planificación y revisión humana.
 
-## Arquitectura
+El despliegue público actual usa `VITE_DEMO_MODE=true`: los datos de la demo se guardan en el navegador (`localStorage`). La infraestructura de microservicios descrita abajo está preparada en SAM, pero todavía no se ha verificado desplegada ni conectada a esta app.
+
+## Arquitectura backend objetivo
 
 ```text
 Vite SPA (Amplify Hosting)
@@ -29,7 +24,7 @@ Vite SPA (Amplify Hosting)
        └─ Documents Lambda ── brief Markdown
 ```
 
-Cada Lambda es un servicio de dominio con permisos IAM limitados a su tabla. El identificador de usuario sale de la identidad JWT validada por API Gateway; el cliente no puede elegir el `userId` usado como partición. Las tablas usan `PAY_PER_REQUEST`. El servicio Agents de esta versión genera planes con reglas deterministas: **no** llama a un modelo de lenguaje ni a servicios de investigación externos. El paso de aprobación humana se conserva antes de guardar el proyecto y sus tareas.
+Cada Lambda está diseñada como un servicio de dominio con permisos IAM limitados a su tabla. El identificador de usuario sale de la identidad JWT validada por API Gateway; el cliente no puede elegir el `userId` usado como partición. Las tablas usan `PAY_PER_REQUEST`. El servicio Agents genera planes con reglas deterministas: **no** llama a un modelo de lenguaje ni a servicios de investigación externos. El paso de aprobación humana se conserva antes de guardar el proyecto y sus tareas. Esta arquitectura es la configuración objetivo del backend; el despliegue público actual no la utiliza.
 
 ## Ejecutar en modo demo
 
@@ -57,20 +52,19 @@ sam deploy --guided
 
 Al desplegar, incluye en `AllowedOrigins` la URL local (`http://localhost:5173`) y la URL pública de Amplify, separadas por coma. La pila crea Cognito, API Gateway, seis Lambdas y cuatro tablas DynamoDB. Guarda los outputs `ApiUrl`, `CognitoUserPoolId`, `CognitoAppClientId` y `AwsRegion`.
 
-## Desplegar el frontend en Amplify
+## Conectar el backend opcional
 
-1. Publica el código en un repositorio GitHub nuevo.
-2. En AWS Amplify, crea una app desde ese repositorio. El archivo [`amplify.yml`](./amplify.yml) instala las dependencias y compila Vite.
-3. En las variables de entorno de Amplify, establece:
+La app de Amplify ya está conectada a GitHub (`main`) y usa [`amplify.yml`](./amplify.yml) para instalar dependencias y compilar Vite. El modo demo está activado; no requiere endpoints ni credenciales de backend.
+
+Para cambiarla a los microservicios, primero despliega SAM y confirma sus outputs. Después configura en Amplify:
    - `VITE_DEMO_MODE=false`
    - `VITE_API_URL` = output `ApiUrl`
    - `VITE_AWS_REGION` = output `AwsRegion`
    - `VITE_COGNITO_USER_POOL_ID` = output `CognitoUserPoolId`
    - `VITE_COGNITO_CLIENT_ID` = output `CognitoAppClientId`
-4. Actualiza `AllowedOrigins` en la pila para permitir exactamente el origen Amplify, y vuelve a desplegar la pila si cambia el dominio.
-5. Despliega el frontend y prueba registro, confirmación por correo, inicio de sesión, proyectos, tareas, brief y cierre de sesión desde una ventana privada.
+Actualiza también `AllowedOrigins` en la pila para permitir exactamente el origen Amplify y vuelve a desplegar SAM si cambia el dominio. Finalmente, comprueba registro, confirmación por correo, inicio de sesión, proyectos, tareas, brief y cierre de sesión desde una ventana privada.
 
-Amplify Hosting sirve la SPA y los servicios backend se despliegan con SAM; son dos despliegues separados. La aplicación está publicada en `us-east-2` y la URL pública indicada arriba está activa. El frontend se publicó mediante un artefacto ZIP; para automatizar próximas versiones, conecta la app Amplify al repositorio GitHub cuando este se publique. La plantilla usa tablas bajo demanda, pero eso **no garantiza** costo cero: Cognito, solicitudes, almacenamiento, transferencia, compilaciones y las condiciones vigentes de Free Tier pueden generar cargos. El costo facturado real no se ha verificado; revisa AWS Billing y configura alertas de presupuesto.
+Amplify Hosting sirve la SPA y SAM despliega el backend como operaciones separadas. El despliegue actual está en `us-east-2`; no se ha comprobado el estado de la factura ni se garantiza costo cero. La demo usa solo el hosting y almacenamiento local del navegador, pero compilaciones, transferencia y las condiciones de Free Tier de la cuenta pueden generar cargos. Si despliegas el backend, Cognito, API Gateway, Lambda y DynamoDB también podrían generar cargos. Revisa AWS Billing y configura alertas de presupuesto.
 
 ## Botones y apartados
 
@@ -86,7 +80,7 @@ Amplify Hosting sirve la SPA y los servicios backend se despliegan con SAM; son 
 
 - [ ] Instalar la Amplify skill en AWS Agent Toolkit y guardar evidencia de instalación y uso.
 - [x] Desplegar en AWS y verificar la URL pública de Amplify.
-- [ ] Publicar el código y README en GitHub y añadir aquí la URL.
+- [x] Publicar el código y README en GitHub y añadir aquí la URL.
 - [ ] Grabar un video de menos de 3 minutos usando la app desplegada.
 - [x] Preparar el artículo de 500+ palabras de abajo.
 - [ ] Aplicar `#workplace-efficiency` en Builder Center.
@@ -113,14 +107,14 @@ Los equipos pequeños rara vez se quedan sin ideas. Lo que suele faltar es un ca
 
 TeamPilot AI reúne ese primer tramo del trabajo en un workspace. La persona responsable describe el objetivo y recibe una propuesta revisable. Manager delimita el resultado y las prioridades; Planning ordena fases y fechas; Task traduce el plan en tareas editables. Documentation prepara un brief Markdown desde los datos del proyecto. Después, el usuario decide: aprobar, descartar, editar tareas o descargar el documento. La actividad queda visible para que la propuesta no sea una caja negra.
 
-La aplicación tiene apartados para Inicio, Proyectos, Tareas, Agentes, Documentos, Actividad y Workspace. Elegí una navegación de una sola página con rutas para que cada apartado tenga un propósito sin obligar al usuario a perder el contexto del equipo. Las acciones principales están conectadas: se puede abrir o archivar un proyecto, crear tareas, completarlas, filtrarlas, revisar el historial, cambiar el nombre del workspace y cerrar sesión. La autenticación de la versión AWS usa Amazon Cognito; API Gateway valida el JWT y deriva solicitudes a Lambdas separadas por dominio. Cada servicio conserva la responsabilidad sobre sus datos en DynamoDB y opera con permisos IAM acotados.
+La aplicación tiene apartados para Inicio, Proyectos, Tareas, Agentes, Documentos, Actividad y Workspace. Elegí una navegación de una sola página con rutas para que cada apartado tenga un propósito sin obligar al usuario a perder el contexto del equipo. Las acciones principales están conectadas: se puede abrir o archivar un proyecto, crear tareas, completarlas, filtrarlas, revisar el historial, cambiar el nombre del workspace y cerrar sesión. La arquitectura backend preparada separa autenticación con Amazon Cognito, API Gateway y Lambdas por dominio, con datos en DynamoDB y permisos IAM acotados; sin embargo, el despliegue público actual está en modo demo y todavía no se ha conectado a esos servicios.
 
 El momento “ajá” fue reconocer que el botón de aprobación no es un detalle visual: es el límite entre sugerir y ejecutar. Si una persona no puede inspeccionar lo que el sistema propone, no puede responsabilizarse de ese plan. Por eso las tareas no se guardan en la versión AWS hasta que la persona aprueba y la actividad permite ver quién aportó al plan. Si se cierra el diálogo de revisión, la propuesta queda disponible para retomarla en vez de desaparecer.
 
 Un tip útil para construir con tiempo limitado fue terminar una ruta de extremo a extremo antes de sumar pantallas: objetivo, propuesta, aprobación, tareas y brief. Para el alojamiento, la [documentación oficial de AWS Amplify Hosting](https://docs.amplify.aws/react/deploy-and-host/amplify-hosting/) explica cómo conectar el repositorio y configurar el despliegue. La plantilla SAM deja el backend expresado como infraestructura en código, lo que facilita revisar los recursos creados y repetir el despliegue. La instalación de Amplify skill en AWS Agent Toolkit debe documentarse por separado con evidencia real del entorno del participante.
 
-También aprendí que llamar “agente” a una tarjeta de interfaz no convierte una regla en inteligencia artificial. El microservicio Agents de este MVP crea propuestas con reglas deterministas; no usa un LLM, no investiga en la web y no envía mensajes. El modo demo local guarda datos en `localStorage` solo para probar interacciones. La versión desplegada separa autenticación en Cognito, API Gateway, Lambdas y tablas DynamoDB. En una versión posterior incorporaría un modelo con herramientas acotadas, observabilidad, reintentos, controles de duplicidad y mejores pruebas de autorización. También mediría el valor real del producto con equipos que organicen eventos.
+También aprendí que llamar “agente” a una tarjeta de interfaz no convierte una regla en inteligencia artificial. El flujo Agents de este MVP crea propuestas con reglas deterministas; no usa un LLM, no investiga en la web y no envía mensajes. La demo pública guarda datos en `localStorage` para que se puedan probar las interacciones, pero no persisten en un backend. En una versión posterior conectaría la infraestructura SAM, incorporaría un modelo con herramientas acotadas, observabilidad, reintentos, controles de duplicidad y mejores pruebas de autorización. También mediría el valor real del producto con equipos que organicen eventos.
 
-El costo de operación no se puede presentar como cero garantizado. **La estimación objetivo es $0 mientras el uso permanezca dentro de las cuotas de Free Tier aplicables a la cuenta**, pero no se ha verificado la factura real y podrían aplicarse cargos por Amplify, Cognito, API Gateway, invocaciones Lambda, almacenamiento, transferencia, región o compilaciones. Antes y después del despliegue, el equipo debe consultar AWS Billing, revisar las cuotas de la cuenta y configurar alertas de presupuesto. En esta versión no hay costo de inferencia porque no se invoca ningún modelo. Si se conecta uno después, su uso debe medirse y declararse en la estimación.
+El costo de operación no se puede presentar como cero garantizado. **La estimación objetivo del hosting es $0 mientras el uso permanezca dentro de las cuotas de Free Tier aplicables a la cuenta**, pero no se ha verificado la factura real y podrían aplicarse cargos por Amplify, compilaciones o transferencia. El backend SAM no forma parte del despliegue público actual; si se activa, Cognito, API Gateway, Lambda, DynamoDB y la transferencia podrían añadir costos. Antes y después del despliegue, el equipo debe consultar AWS Billing, revisar las cuotas de la cuenta y configurar alertas de presupuesto. En esta versión no hay costo de inferencia porque no se invoca ningún modelo.
 
-TeamPilot importa porque la coordinación es parte del trabajo, no una tarea administrativa separada. El objetivo del MVP es modesto y comprobable: que una persona describa una meta, comprenda qué se propone, conserve la última palabra y salga con próximos pasos compartidos. El siguiente paso es desplegarlo, validar los permisos y observar si ese flujo realmente le ahorra tiempo a un equipo.
+TeamPilot importa porque la coordinación es parte del trabajo, no una tarea administrativa separada. El objetivo del MVP es modesto y comprobable: que una persona describa una meta, comprenda qué se propone, conserve la última palabra y salga con próximos pasos compartidos. El siguiente paso es conectar el backend, validar los permisos y observar si ese flujo realmente le ahorra tiempo a un equipo.
