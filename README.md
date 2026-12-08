@@ -4,15 +4,15 @@
 
 ## Entregables
 
-- **Repositorio:** el proyecto ya es un repositorio Git local en la rama `main`. Para publicarlo en GitHub:
+- **Repositorio:** el proyecto está en la rama local `main`, pero todavía no tiene un remoto de GitHub configurado. Para publicarlo:
   1. Inicia sesión y crea un repositorio vacío llamado `TeamPilot-AI` con visibilidad **Public**. No marques las opciones para crear README, `.gitignore` ni licencia.
   2. Desde PowerShell, en la carpeta `C:\Users\zamud\Desktop\Proyectos\hackaton`, ejecuta:
      ```powershell
      git remote add origin https://github.com/ELANONIMOGG/TeamPilot-AI.git
      git push -u origin main
      ```
-  3. El enlace será `https://github.com/ELANONIMOGG/TeamPilot-AI` una vez que el push termine.
-- **Demo en vivo:** pendiente de desplegar en AWS Amplify. La demo local está en los pasos de abajo y no es una URL pública para evaluación.
+  3. El enlace será `https://github.com/ELANONIMOGG/TeamPilot-AI` una vez que el repositorio y el push existan.
+- **Demo en vivo:** [TeamPilot AI en AWS Amplify](https://main.dx8ku7n0loc5n.amplifyapp.com/). El job de publicación de Amplify terminó correctamente; la URL pública se comprobó y muestra la aplicación.
 - **Notebook:** abre [TeamPilot_AI_Demo.ipynb](./TeamPilot_AI_Demo.ipynb) con Jupyter o impórtalo en SageMaker Studio para ejecutar el flujo de planificación y revisión humana.
 
 ## Arquitectura
@@ -67,10 +67,10 @@ Al desplegar, incluye en `AllowedOrigins` la URL local (`http://localhost:5173`)
    - `VITE_AWS_REGION` = output `AwsRegion`
    - `VITE_COGNITO_USER_POOL_ID` = output `CognitoUserPoolId`
    - `VITE_COGNITO_CLIENT_ID` = output `CognitoAppClientId`
-4. Actualiza `AllowedOrigins` en la pila para permitir exactamente el origen Amplify, y vuelve a desplegar la pila.
+4. Actualiza `AllowedOrigins` en la pila para permitir exactamente el origen Amplify, y vuelve a desplegar la pila si cambia el dominio.
 5. Despliega el frontend y prueba registro, confirmación por correo, inicio de sesión, proyectos, tareas, brief y cierre de sesión desde una ventana privada.
 
-Amplify Hosting sirve la SPA y los servicios backend se despliegan con SAM; son dos despliegues separados. La plantilla usa tablas bajo demanda, pero eso **no garantiza** costo cero: Cognito, solicitudes, almacenamiento, transferencia y las condiciones vigentes de Free Tier pueden generar cargos. Confirma los límites y el costo real en AWS Billing antes y después del despliegue. Esta entrega todavía no está conectada a AWS ni tiene URL pública.
+Amplify Hosting sirve la SPA y los servicios backend se despliegan con SAM; son dos despliegues separados. La aplicación está publicada en `us-east-2` y la URL pública indicada arriba está activa. El frontend se publicó mediante un artefacto ZIP; para automatizar próximas versiones, conecta la app Amplify al repositorio GitHub cuando este se publique. La plantilla usa tablas bajo demanda, pero eso **no garantiza** costo cero: Cognito, solicitudes, almacenamiento, transferencia, compilaciones y las condiciones vigentes de Free Tier pueden generar cargos. El costo facturado real no se ha verificado; revisa AWS Billing y configura alertas de presupuesto.
 
 ## Botones y apartados
 
@@ -85,14 +85,14 @@ Amplify Hosting sirve la SPA y los servicios backend se despliegan con SAM; son 
 ## Requisitos del hackathon
 
 - [ ] Instalar la Amplify skill en AWS Agent Toolkit y guardar evidencia de instalación y uso.
-- [ ] Desplegar frontend y backend en AWS; verificar una URL pública estable.
+- [x] Desplegar en AWS y verificar la URL pública de Amplify.
 - [ ] Publicar el código y README en GitHub y añadir aquí la URL.
 - [ ] Grabar un video de menos de 3 minutos usando la app desplegada.
-- [ ] Publicar el artículo de 500+ palabras de abajo.
+- [x] Preparar el artículo de 500+ palabras de abajo.
 - [ ] Aplicar `#workplace-efficiency` en Builder Center.
 - [x] Crear este proyecto nuevo para la participación; no se había publicado.
 
-La skill de AWS Agent Toolkit y Builder Center requieren acciones en las cuentas del participante; este repo no afirma haberlas completado.
+La evidencia de AWS Agent Toolkit y la etiqueta de Builder Center requieren acciones en las cuentas del participante; este repo no afirma haberlas completado.
 
 ## Guion de demo (~2:20)
 
@@ -119,8 +119,8 @@ El momento “ajá” fue reconocer que el botón de aprobación no es un detall
 
 Un tip útil para construir con tiempo limitado fue terminar una ruta de extremo a extremo antes de sumar pantallas: objetivo, propuesta, aprobación, tareas y brief. Para el alojamiento, la [documentación oficial de AWS Amplify Hosting](https://docs.amplify.aws/react/deploy-and-host/amplify-hosting/) explica cómo conectar el repositorio y configurar el despliegue. La plantilla SAM deja el backend expresado como infraestructura en código, lo que facilita revisar los recursos creados y repetir el despliegue. La instalación de Amplify skill en AWS Agent Toolkit debe documentarse por separado con evidencia real del entorno del participante.
 
-También aprendí que llamar “agente” a una tarjeta de interfaz no convierte una regla en inteligencia artificial. El microservicio Agents de este MVP crea propuestas con reglas deterministas; no usa un LLM, no investiga en la web y no envía mensajes. El modo demo local guarda datos en `localStorage` solo para probar interacciones. La versión desplegada usa Cognito, API Gateway, Lambdas y tablas DynamoDB, pero esos recursos aún requieren configuración y despliegue en una cuenta AWS. En una versión posterior incorporaría un modelo con herramientas acotadas, observabilidad, reintentos, controles de duplicidad y mejores pruebas de autorización. También mediría el valor real del producto con equipos que organicen eventos.
+También aprendí que llamar “agente” a una tarjeta de interfaz no convierte una regla en inteligencia artificial. El microservicio Agents de este MVP crea propuestas con reglas deterministas; no usa un LLM, no investiga en la web y no envía mensajes. El modo demo local guarda datos en `localStorage` solo para probar interacciones. La versión desplegada separa autenticación en Cognito, API Gateway, Lambdas y tablas DynamoDB. En una versión posterior incorporaría un modelo con herramientas acotadas, observabilidad, reintentos, controles de duplicidad y mejores pruebas de autorización. También mediría el valor real del producto con equipos que organicen eventos.
 
-El costo de operación no se puede presentar como cero garantizado. **El costo facturable actual de esta entrega es $0 porque todavía no hay recursos AWS desplegados**; eso no promete que el costo siga en cero al publicarla. El frontend puede alojarse en Amplify, y las tablas DynamoDB usan facturación bajo demanda; sin embargo, Cognito, API Gateway, invocaciones Lambda, almacenamiento, transferencia, región y elegibilidad del Free Tier afectan la factura. Antes de publicar, el equipo debe consultar AWS Pricing y Billing, estimar el tráfico y configurar alertas de presupuesto. En esta versión no hay costo de inferencia porque no se invoca ningún modelo. Si se conecta uno después, su uso debe medirse y declararse en la estimación.
+El costo de operación no se puede presentar como cero garantizado. **La estimación objetivo es $0 mientras el uso permanezca dentro de las cuotas de Free Tier aplicables a la cuenta**, pero no se ha verificado la factura real y podrían aplicarse cargos por Amplify, Cognito, API Gateway, invocaciones Lambda, almacenamiento, transferencia, región o compilaciones. Antes y después del despliegue, el equipo debe consultar AWS Billing, revisar las cuotas de la cuenta y configurar alertas de presupuesto. En esta versión no hay costo de inferencia porque no se invoca ningún modelo. Si se conecta uno después, su uso debe medirse y declararse en la estimación.
 
 TeamPilot importa porque la coordinación es parte del trabajo, no una tarea administrativa separada. El objetivo del MVP es modesto y comprobable: que una persona describa una meta, comprenda qué se propone, conserve la última palabra y salga con próximos pasos compartidos. El siguiente paso es desplegarlo, validar los permisos y observar si ese flujo realmente le ahorra tiempo a un equipo.
